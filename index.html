@@ -2,9 +2,36 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>dopecurrency</title>
+    <meta name="theme-color" content="#2563EB" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="application-name" content="DopeCurrency" />
+    <meta name="author" content="DOPE Technologies" />
+    <meta name="description" content="Convert currencies, explore daily exchange rates and view historical reference data with DopeCurrency." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DopeCurrency" />
+    <meta property="og:title" content="DopeCurrency — Currency Converter" />
+    <meta property="og:description" content="Convert currencies, explore daily exchange rates and view historical reference data." />
+    <meta property="og:image" content="https://dopecurrency.com/og-image.png" />
+    <meta property="og:url" content="https://dopecurrency.com/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DopeCurrency — Currency Converter" />
+    <meta name="twitter:description" content="Convert currencies, explore daily exchange rates and view historical reference data." />
+    <meta name="twitter:image" content="https://dopecurrency.com/og-image.png" />
+    <link rel="canonical" href="https://dopecurrency.com/" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>DopeCurrency — Currency Converter</title>
+    <script>
+      try {
+        const preferred = JSON.parse(localStorage.getItem('dopecurrency-theme') || '"system"');
+        const dark = preferred === 'dark' || (preferred === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

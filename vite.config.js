@@ -5,6 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { loadEnv, defineConfig } from 'vite'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url))
 
 function seoFiles(siteUrl) {
   return {
@@ -15,7 +18,7 @@ function seoFiles(siteUrl) {
     },
 
     closeBundle() {
-      const distDir = resolve(process.cwd(), 'dist')
+      const distDir = resolve(projectRoot, 'dist')
 
       // Ensure dist directory exists before writing SEO files
       mkdirSync(distDir, { recursive: true })
@@ -63,7 +66,7 @@ function seoFiles(siteUrl) {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
+  const env = loadEnv(mode, projectRoot, '')
 
   const siteUrl = (
     env.VITE_SITE_URL || 'https://dopecurrency.com'

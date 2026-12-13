@@ -7,14 +7,14 @@ import { clearLocalData } from '../services/storageService'
 
 export default function About() {
   const { t } = useTranslation()
-  const [cleared, setCleared] = useState(false)
+  const [clearStatus, setClearStatus] = useState('')
   usePageMeta(t('about.title'), t('about.intro'), '/about')
 
   async function clearData() {
     if (!window.confirm(t('settings.clearDataConfirm'))) return
-    await clearLocalData()
-    setCleared(true)
-    window.setTimeout(() => window.location.reload(), 800)
+    const succeeded = await clearLocalData()
+    setClearStatus(succeeded ? 'success' : 'failure')
+    if (succeeded) window.setTimeout(() => window.location.reload(), 800)
   }
 
   return (
@@ -38,7 +38,8 @@ export default function About() {
         <div><strong>{t('settings.clearData')}</strong><p>{t('history.savedNotice')}</p></div>
         <button className="button button-danger-quiet" type="button" onClick={clearData}><Trash2 size={15} />{t('settings.clearData')}</button>
       </section>
-      {cleared && <p className="success-note"><ShieldCheck size={16} />{t('settings.dataCleared')}</p>}
+      {clearStatus === 'success' && <p className="success-note" role="status"><ShieldCheck size={16} />{t('settings.dataCleared')}</p>}
+      {clearStatus === 'failure' && <p className="notice notice-error" role="alert">{t('settings.dataClearFailed')}</p>}
     </div>
   )
 }

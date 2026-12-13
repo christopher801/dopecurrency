@@ -7,7 +7,7 @@ import CurrencySelect from '../components/converter/CurrencySelect'
 import EmptyState from '../components/common/EmptyState'
 import { usePageMeta } from '../components/common/PageMeta'
 import { useCurrencies } from '../hooks/useCurrencies'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/useLanguage'
 import { getFavoriteCodes, getFavoritePairs, setFavoriteCodes, setFavoritePairs } from '../services/storageService'
 import { getLocalizedCurrencyName } from '../utils/currencyLocale'
 import CurrencyMark from '../components/currencies/CurrencyMark'
@@ -23,16 +23,22 @@ export default function Favorites() {
   usePageMeta(t('favorites.title'), t('favorites.subtitle'), '/favorites')
 
   useEffect(() => {
+    let active = true
     Promise.all([getFavoriteCodes(), getFavoritePairs()]).then(([codes, pairs]) => {
+      if (!active) return
       setCurrencyItems(codes)
       setPairItems(pairs)
-      setNewCurrency(currencies.find((item) => !codes.includes(item.code))?.code || '')
     })
-  }, [currencies])
+    return () => { active = false }
+  }, [])
+
+  const newCurrencyOption = newCurrency && currencies.some((item) => item.code === newCurrency) && !currencyItems.includes(newCurrency)
+    ? newCurrency
+    : currencies.find((item) => !currencyItems.includes(item.code))?.code || ''
 
   async function addCurrency() {
-    if (!newCurrency || currencyItems.includes(newCurrency)) return
-    const next = [...currencyItems, newCurrency]
+    if (!newCurrencyOption || currencyItems.includes(newCurrencyOption)) return
+    const next = [...currencyItems, newCurrencyOption]
     setCurrencyItems(next)
     await setFavoriteCodes(next)
     setNewCurrency('')
@@ -79,8 +85,8 @@ export default function Favorites() {
       {tab === 'currencies' ? (
         <>
           <section className="favorite-add panel">
-            <CurrencySelect id="favorite-currency" label={t('favorites.addCurrency')} value={newCurrency} currencies={currencies} onChange={setNewCurrency} disabled={loading || !currencies.length} />
-            <button type="button" className="button button-primary" onClick={addCurrency} disabled={!newCurrency || currencyItems.includes(newCurrency)}><Plus size={16} />{t('favorites.add')}</button>
+            <CurrencySelect id="favorite-currency" label={t('favorites.addCurrency')} value={newCurrencyOption} currencies={currencies} onChange={setNewCurrency} disabled={loading || !currencies.length} />
+            <button type="button" className="button button-primary" onClick={addCurrency} disabled={!newCurrencyOption || currencyItems.includes(newCurrencyOption)}><Plus size={16} />{t('favorites.add')}</button>
           </section>
           {currencyItems.length ? (
             <div className="favorite-list" role="tabpanel">

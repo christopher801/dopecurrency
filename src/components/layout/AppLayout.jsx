@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { Menu, X, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useTheme } from '../../context/ThemeContext'
-import { useLanguage } from '../../context/LanguageContext'
+import { useTheme } from '../../context/useTheme'
+import { useLanguage } from '../../context/useLanguage'
 import Brand from '../common/Brand'
 import PrimaryNavigation from '../navigation/PrimaryNavigation'
 import LocaleThemeControls from '../navigation/LocaleThemeControls'
 import UpdatePrompt from '../modals/UpdatePrompt'
-import { fallbackProviderUrl, primaryProviderUrl } from '../../services/api/fallbackProvider'
+import { primaryProviderUrl } from '../../services/api/primaryProvider'
+import { fallbackProviderUrl } from '../../services/api/fallbackProvider'
 
 export default function AppLayout() {
   const { t } = useTranslation()

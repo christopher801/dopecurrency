@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeftRight, Clock3, RotateCcw, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PageHeading from '../components/common/PageHeading'
 import EmptyState from '../components/common/EmptyState'
 import { usePageMeta } from '../components/common/PageMeta'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/useLanguage'
 import { formatCurrency, formatDate, formatRate } from '../services/conversionService'
 import { clearStore, getHistoryEntries, removeRecord } from '../services/storageService'
 
@@ -15,14 +15,16 @@ export default function History() {
   const [entries, setEntries] = useState([])
   usePageMeta(t('history.title'), t('history.subtitle'), '/history')
 
-  const load = useCallback(async () => {
-    setEntries(await getHistoryEntries())
+  useEffect(() => {
+    let active = true
+    getHistoryEntries().then((items) => { if (active) setEntries(items) })
+      .catch(() => { if (active) setEntries([]) })
+    return () => { active = false }
   }, [])
-  useEffect(() => { load() }, [load])
 
   async function remove(id) {
     await removeRecord('history', id)
-    await load()
+    setEntries(await getHistoryEntries())
   }
 
   async function clear() {

@@ -261,6 +261,7 @@
     "installHint": "Installez DopeCurrency pour une expérience dédiée.",
     "clearData": "Effacer les données locales",
     "clearDataConfirm": "Cette action supprime les favoris, l’historique, les taux en cache et les préférences de ce navigateur.",
-    "dataCleared": "Les données locales ont été effacées."
+    "dataCleared": "Les données locales ont été effacées.",
+    "dataClearFailed": "Certaines données locales n’ont pas pu être effacées. Vérifiez les autorisations de stockage du navigateur et réessayez."
   }
 }

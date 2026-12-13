@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { readPreference, writePreference } from '../services/storageService'
-
-const ThemeContext = createContext(null)
+import { ThemeContext } from './themeStateContext'
 
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => readPreference('theme', 'system'))
@@ -33,10 +32,3 @@ export function ThemeProvider({ children }) {
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
-
-export function useTheme() {
-  const value = useContext(ThemeContext)
-  if (!value) throw new Error('useTheme must be used inside ThemeProvider')
-  return value
-}
-

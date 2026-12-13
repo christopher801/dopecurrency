@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrencyCountry } from '../../data/currencyCountries'
-import { useLanguage } from '../../context/LanguageContext'
+import { useLanguage } from '../../context/useLanguage'
 import { getLocalizedCurrencyName } from '../../utils/currencyLocale'
 
 export default function CurrencySelect({ id, label, value, currencies, onChange, disabled = false }) {
@@ -11,6 +11,7 @@ export default function CurrencySelect({ id, label, value, currencies, onChange,
   const items = useMemo(() => {
     const search = query.trim().toLocaleLowerCase()
     return currencies.filter((currency) => {
+      if (currency.code === value) return true
       if (!search) return true
       return [
         currency.code,
@@ -21,7 +22,7 @@ export default function CurrencySelect({ id, label, value, currencies, onChange,
       ]
         .some((part) => String(part || '').toLocaleLowerCase().includes(search))
     })
-  }, [currencies, language, query])
+  }, [currencies, language, query, value])
 
   return (
     <div className="field currency-field">

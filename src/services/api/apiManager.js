@@ -140,9 +140,9 @@ export async function getRate(base, quote) {
     if (cached && Number.isFinite(cached.rate) && cached.rate > 0) {
       return { ...cached, stale: true, sourceType: 'cache' }
     }
-    const error = new Error(primaryError?.message || 'Rate data is unavailable')
-    error.cause = primaryError
-    error.code = [primaryError, secondaryError].some((item) => item?.status === 429 || item?.code === 'RATE_LIMIT')
+    const unavailableError = new Error(primaryError?.message || 'Rate data is unavailable')
+    unavailableError.cause = primaryError
+    unavailableError.code = [primaryError, secondaryError].some((item) => item?.status === 429 || item?.code === 'RATE_LIMIT')
       ? 'RATE_LIMIT'
       : [primaryError, secondaryError].some((item) => item?.code === 'TIMEOUT' || item?.name === 'AbortError')
         ? 'TIMEOUT'
@@ -151,7 +151,7 @@ export async function getRate(base, quote) {
           : primaryError?.code === 'UNSUPPORTED' && secondaryError?.code === 'UNSUPPORTED'
             ? 'UNSUPPORTED'
             : 'UNAVAILABLE'
-    throw error
+    throw unavailableError
   }
 }
 

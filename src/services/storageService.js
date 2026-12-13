@@ -64,10 +64,15 @@ export async function clearStore(store) {
 
 export async function clearLocalData() {
   const results = await Promise.all(STORES.map(clearStore))
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith('dopecurrency-')) localStorage.removeItem(key)
+  let preferencesCleared = true
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('dopecurrency-')) localStorage.removeItem(key)
+    }
+  } catch {
+    preferencesCleared = false
   }
-  return results.every(Boolean)
+  return results.every(Boolean) && preferencesCleared
 }
 
 export async function getFavoriteCodes() {

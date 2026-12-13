@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownUp, Check, Copy, Heart, LoaderCircle, Save, Sparkles } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/useLanguage'
 import { useCurrencies } from '../hooks/useCurrencies'
 import PageHeading from '../components/common/PageHeading'
 import CurrencySelect from '../components/converter/CurrencySelect'
@@ -19,24 +19,26 @@ export default function Converter() {
   const { locale } = useLanguage()
   const location = useLocation()
   const { currencies, loading: currenciesLoading, error: catalogError, refresh } = useCurrencies()
-  const [base, setBase] = useState(location.state?.base || 'USD')
-  const [quote, setQuote] = useState(location.state?.quote || 'EUR')
+  const [baseSelection, setBaseSelection] = useState(location.state?.base || 'USD')
+  const [quoteSelection, setQuoteSelection] = useState(location.state?.quote || 'EUR')
   const [amount, setAmount] = useState(location.state?.amount || '100')
   const [precision, setPrecisionState] = useState(() => readPreference('precision', ''))
-  const [rate, setRate] = useState(null)
-  const [rateLoading, setRateLoading] = useState(false)
-  const [rateError, setRateError] = useState('')
+  const [rateState, setRateState] = useState({ key: '', rate: null, error: '' })
   const [favorite, setFavorite] = useState(false)
   const [toast, setToast] = useState('')
   const [saveState, setSaveState] = useState('')
   usePageMeta(t('converter.title'), t('converter.subtitle'), '/converter')
-
-  useEffect(() => {
-    if (currencies.length) {
-      if (!currencies.some((item) => item.code === base)) setBase(currencies.some((item) => item.code === 'USD') ? 'USD' : currencies[0].code)
-      if (!currencies.some((item) => item.code === quote)) setQuote(currencies.some((item) => item.code === 'EUR') ? 'EUR' : currencies[0].code)
-    }
-  }, [currencies, base, quote])
+  const base = currencies.length && !currencies.some((item) => item.code === baseSelection)
+    ? currencies.find((item) => item.code === 'USD')?.code || currencies[0].code
+    : baseSelection
+  const quote = currencies.length && !currencies.some((item) => item.code === quoteSelection)
+    ? currencies.find((item) => item.code === 'EUR')?.code || currencies[0].code
+    : quoteSelection
+  const rateKey = base + ':' + quote
+  const activeRateState = rateState.key === rateKey ? rateState : null
+  const rate = activeRateState?.rate || null
+  const rateError = activeRateState?.error || ''
+  const rateLoading = !activeRateState
 
   useEffect(() => {
     let active = true
@@ -49,28 +51,25 @@ export default function Converter() {
   useEffect(() => {
     if (!base || !quote) return
     let active = true
-    setRate(null)
-    setRateError('')
-    setRateLoading(true)
     getRate(base, quote).then((value) => {
-      if (active) setRate(value)
+      if (active) setRateState({ key: rateKey, rate: value, error: '' })
     }).catch((error) => {
-      if (active) setRateError(error.code || 'UNAVAILABLE')
-    }).finally(() => {
-      if (active) setRateLoading(false)
+      if (active) setRateState({ key: rateKey, rate: null, error: error.code || 'UNAVAILABLE' })
     })
     const refreshWhenOnline = () => {
       if (!navigator.onLine) return
       getRate(base, quote).then((value) => {
-        if (active) { setRate(value); setRateError(false) }
-      }).catch((error) => { if (active) setRateError(error.code || 'UNAVAILABLE') })
+        if (active) setRateState({ key: rateKey, rate: value, error: '' })
+      }).catch((error) => {
+        if (active) setRateState({ key: rateKey, rate: null, error: error.code || 'UNAVAILABLE' })
+      })
     }
     window.addEventListener('online', refreshWhenOnline)
     return () => {
       active = false
       window.removeEventListener('online', refreshWhenOnline)
     }
-  }, [base, quote])
+  }, [base, quote, rateKey])
 
   const amountError = useMemo(() => {
     try { parseAmount(amount, locale); return '' } catch { return t('converter.invalidAmount') }
@@ -85,8 +84,8 @@ export default function Converter() {
   }, [amount, base, locale])
 
   function swap() {
-    setBase(quote)
-    setQuote(base)
+    setBaseSelection(quote)
+    setQuoteSelection(base)
   }
 
   function setPrecision(value) {
@@ -168,9 +167,9 @@ export default function Converter() {
             {amountError ? <p className="field-error" id="amount-error">{amountError}</p> : <p className="field-hint" id="amount-preview">{formattedInput}</p>}
           </div>
           <div className="currency-pair-fields">
-            <CurrencySelect id="base-currency" label={t('converter.from')} value={base} currencies={currencies} onChange={setBase} disabled={currenciesLoading || !currencies.length} />
+            <CurrencySelect id="base-currency" label={t('converter.from')} value={base} currencies={currencies} onChange={setBaseSelection} disabled={currenciesLoading || !currencies.length} />
             <button className="swap-button" type="button" onClick={swap} disabled={!base || !quote} aria-label={t('converter.swap')} title={t('converter.swap')}><ArrowDownUp size={18} /></button>
-            <CurrencySelect id="quote-currency" label={t('converter.to')} value={quote} currencies={currencies} onChange={setQuote} disabled={currenciesLoading || !currencies.length} />
+            <CurrencySelect id="quote-currency" label={t('converter.to')} value={quote} currencies={currencies} onChange={setQuoteSelection} disabled={currenciesLoading || !currencies.length} />
           </div>
           <div className="quick-amounts">
             <span>{t('converter.quickAmounts')}</span>

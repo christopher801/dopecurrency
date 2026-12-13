@@ -6,7 +6,7 @@ import CurrencySelect from '../components/converter/CurrencySelect'
 import StatusPill from '../components/common/StatusPill'
 import { usePageMeta } from '../components/common/PageMeta'
 import { useCurrencies } from '../hooks/useCurrencies'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/useLanguage'
 import { getHistoricalRates } from '../services/currencyService'
 import { formatDate, formatRate } from '../services/conversionService'
 
@@ -33,32 +33,28 @@ export default function HistoricalRates() {
   const { t } = useTranslation()
   const { locale } = useLanguage()
   const { currencies, loading: currenciesLoading } = useCurrencies()
-  const [base, setBase] = useState('USD')
-  const [quote, setQuote] = useState('EUR')
+  const [baseSelection, setBaseSelection] = useState('USD')
+  const [quoteSelection, setQuoteSelection] = useState('EUR')
   const [period, setPeriod] = useState('30')
   const [from, setFrom] = useState(shiftDate(todayUtc(), -29))
   const [to, setTo] = useState(todayUtc())
   const [compare, setCompare] = useState(false)
-  const [dataset, setDataset] = useState(null)
-  const [previous, setPrevious] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [historyState, setHistoryState] = useState({ key: '', dataset: null, previous: null, failed: false })
   const [syncKey, setSyncKey] = useState(0)
   usePageMeta(t('historical.title'), t('historical.subtitle'), '/historical-rates')
-
-  useEffect(() => {
-    if (!currencies.length) return
-    if (!currencies.some((item) => item.code === base)) setBase(currencies.some((item) => item.code === 'USD') ? 'USD' : currencies[0].code)
-    if (!currencies.some((item) => item.code === quote)) setQuote(currencies.some((item) => item.code === 'EUR') ? 'EUR' : currencies[0].code)
-  }, [currencies, base, quote])
-
-  useEffect(() => {
-    if (period === 'custom') return
-    const end = todayUtc()
-    const start = shiftDate(end, -Number(period) + 1)
-    setTo(end)
-    setFrom(start)
-  }, [period])
+  const base = currencies.length && !currencies.some((item) => item.code === baseSelection)
+    ? currencies.find((item) => item.code === 'USD')?.code || currencies[0].code
+    : baseSelection
+  const quote = currencies.length && !currencies.some((item) => item.code === quoteSelection)
+    ? currencies.find((item) => item.code === 'EUR')?.code || currencies[0].code
+    : quoteSelection
+  const queryKey = [base, quote, from, to, compare].join(':')
+  const queryValid = Boolean(base && quote && from && to && from <= to)
+  const currentHistoryState = historyState.key === queryKey ? historyState : null
+  const dataset = currentHistoryState?.dataset || null
+  const previous = currentHistoryState?.previous || null
+  const loading = queryValid && !currentHistoryState
+  const failed = Boolean(currentHistoryState?.failed)
 
   useEffect(() => {
     const sync = () => { if (navigator.onLine) setSyncKey((value) => value + 1) }
@@ -67,13 +63,8 @@ export default function HistoricalRates() {
   }, [])
 
   useEffect(() => {
-    if (!base || !quote || !from || !to || from > to) {
-      setDataset(null)
-      return
-    }
+    if (!queryValid) return
     let active = true
-    setLoading(true)
-    setFailed(false)
     const days = Math.max(1, Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 86400000) + 1)
     const previousFrom = shiftDate(from, -days)
     const previousTo = shiftDate(from, -1)
@@ -81,12 +72,12 @@ export default function HistoricalRates() {
       getHistoricalRates(base, quote, from, to),
       compare ? getHistoricalRates(base, quote, previousFrom, previousTo).catch(() => null) : Promise.resolve(null),
     ]).then(([currentData, previousData]) => {
-      if (active) { setDataset(currentData); setPrevious(previousData); setFailed(false) }
+      if (active) setHistoryState({ key: queryKey, dataset: currentData, previous: previousData, failed: false })
     }).catch(() => {
-      if (active) { setDataset(null); setPrevious(null); setFailed(true) }
-    }).finally(() => { if (active) setLoading(false) })
+      if (active) setHistoryState({ key: queryKey, dataset: null, previous: null, failed: true })
+    })
     return () => { active = false }
-  }, [base, quote, from, to, compare, syncKey])
+  }, [base, quote, from, to, compare, queryKey, queryValid, syncKey])
 
   const chartData = useMemo(() => (dataset?.rows || []).map((row) => ({ date: row.date, rate: row.rate })), [dataset])
   const previousData = useMemo(() => (previous?.rows || []).map((row) => ({ date: row.date, rate: row.rate })), [previous])
@@ -100,6 +91,9 @@ export default function HistoricalRates() {
   function choosePeriod(value) {
     setPeriod(value)
     if (value === 'custom') return
+    const end = todayUtc()
+    setTo(end)
+    setFrom(shiftDate(end, -Number(value) + 1))
   }
 
   return (
@@ -113,8 +107,8 @@ export default function HistoricalRates() {
           </div>
         </div>
         <div className="historical-currency-grid">
-          <CurrencySelect id="historical-base" label={t('historical.base')} value={base} currencies={currencies} onChange={setBase} disabled={currenciesLoading || !currencies.length} />
-          <CurrencySelect id="historical-quote" label={t('historical.quote')} value={quote} currencies={currencies} onChange={setQuote} disabled={currenciesLoading || !currencies.length} />
+          <CurrencySelect id="historical-base" label={t('historical.base')} value={base} currencies={currencies} onChange={setBaseSelection} disabled={currenciesLoading || !currencies.length} />
+          <CurrencySelect id="historical-quote" label={t('historical.quote')} value={quote} currencies={currencies} onChange={setQuoteSelection} disabled={currenciesLoading || !currencies.length} />
         </div>
         <div className="historical-dates">
           <label className="field" htmlFor="historical-from"><span>{t('historical.from')}</span><input id="historical-from" type="date" value={from} max={to || todayUtc()} onChange={(event) => { setPeriod('custom'); setFrom(event.target.value) }} /></label>

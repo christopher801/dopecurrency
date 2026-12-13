@@ -261,6 +261,7 @@
     "installHint": "Install DopeCurrency for a focused app experience.",
     "clearData": "Clear local app data",
     "clearDataConfirm": "This removes saved favorites, history, cached rates and preferences from this browser.",
-    "dataCleared": "Local app data cleared."
+    "dataCleared": "Local app data cleared.",
+    "dataClearFailed": "Some local app data could not be cleared. Check browser storage permissions and try again."
   }
 }

@@ -7,7 +7,7 @@ import EmptyState from '../components/common/EmptyState'
 import StatusPill from '../components/common/StatusPill'
 import { usePageMeta } from '../components/common/PageMeta'
 import { useCurrencies } from '../hooks/useCurrencies'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/useLanguage'
 import { getRatesForBase } from '../services/currencyService'
 import { getCurrencyCountry } from '../data/currencyCountries'
 import { formatDate, formatRate } from '../services/conversionService'
@@ -18,16 +18,20 @@ import CurrencyMark from '../components/currencies/CurrencyMark'
 export default function ExchangeRates() {
   const { t } = useTranslation()
   const { locale, language } = useLanguage()
-  const { currencies, loading: currenciesLoading, stale: catalogStale, savedAt, refresh } = useCurrencies()
-  const [base, setBase] = useState('USD')
+  const { currencies, loading: currenciesLoading, stale: catalogStale, savedAt } = useCurrencies()
+  const [baseSelection, setBaseSelection] = useState('USD')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('asc')
   const [onlyFavorites, setOnlyFavorites] = useState(false)
   const [favorites, setFavorites] = useState([])
-  const [rates, setRates] = useState([])
-  const [ratesLoading, setRatesLoading] = useState(false)
+  const [ratesState, setRatesState] = useState({ key: '', rates: [] })
   const [syncKey, setSyncKey] = useState(0)
   usePageMeta(t('rates.title'), t('rates.subtitle'), '/exchange-rates')
+  const base = currencies.length && !currencies.some((item) => item.code === baseSelection)
+    ? currencies.find((item) => item.code === 'USD')?.code || currencies[0].code
+    : baseSelection
+  const ratesLoading = currencies.length > 0 && ratesState.key !== base
+  const rates = useMemo(() => ratesState.key === base ? ratesState.rates : [], [ratesState, base])
 
   useEffect(() => { getFavoriteCodes().then(setFavorites) }, [])
   useEffect(() => {
@@ -36,17 +40,12 @@ export default function ExchangeRates() {
     return () => window.removeEventListener('online', sync)
   }, [])
   useEffect(() => {
-    if (currencies.length && !currencies.some((item) => item.code === base)) setBase(currencies.some((item) => item.code === 'USD') ? 'USD' : currencies[0].code)
-  }, [currencies, base])
-
-  useEffect(() => {
     if (!base || !currencies.length) return
     let active = true
-    setRatesLoading(true)
     const quotes = currencies.map((item) => item.code).filter((code) => code !== base)
     getRatesForBase(base, quotes).then((items) => {
-      if (active) setRates(items.filter(Boolean))
-    }).catch(() => { if (active) setRates([]) }).finally(() => { if (active) setRatesLoading(false) })
+      if (active) setRatesState({ key: base, rates: items.filter(Boolean) })
+    }).catch(() => { if (active) setRatesState({ key: base, rates: [] }) })
     return () => { active = false }
   }, [base, currencies, syncKey])
 
@@ -85,7 +84,7 @@ export default function ExchangeRates() {
       <PageHeading title={t('rates.title')} description={t('rates.subtitle')} />
       {catalogStale && <div className="notice notice-soft" role="status">{t('common.cached')} · {t('common.observationDate')}: {formatDate(savedAt, locale)}</div>}
       <div className="rates-toolbar panel">
-        <CurrencySelect id="rates-base" label={t('rates.base')} value={base} currencies={currencies} onChange={setBase} disabled={currenciesLoading || !currencies.length} />
+        <CurrencySelect id="rates-base" label={t('rates.base')} value={base} currencies={currencies} onChange={setBaseSelection} disabled={currenciesLoading || !currencies.length} />
         <label className="field rates-search-field" htmlFor="rates-search">
           <span>{t('common.search')}</span>
           <span className="search-input-wrap"><Search size={17} /><input id="rates-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('rates.searchPlaceholder')} /></span>
@@ -130,7 +129,7 @@ export default function ExchangeRates() {
               })}
             </tbody>
           </table>
-          {!ratesLoading && !rates.length && <div className="notice notice-soft">{t('common.unavailable')} · <button type="button" className="text-button" onClick={() => refresh(true)}>{t('common.retry')}</button></div>}
+          {!ratesLoading && !rates.length && <div className="notice notice-soft">{t('common.unavailable')} · <button type="button" className="text-button" onClick={() => setSyncKey((value) => value + 1)}>{t('common.retry')}</button></div>}
         </div>
       ) : <EmptyState>{t('rates.noResults')}</EmptyState>}
       <p className="source-note">{t('rates.sourceNote')}</p>

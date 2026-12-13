@@ -261,6 +261,7 @@
     "installHint": "Instala DopeCurrency para disfrutar de una experiencia enfocada.",
     "clearData": "Borrar datos locales",
     "clearDataConfirm": "Esto elimina favoritos, historial, tipos guardados y preferencias de este navegador.",
-    "dataCleared": "Se borraron los datos locales."
+    "dataCleared": "Se borraron los datos locales.",
+    "dataClearFailed": "No se pudieron borrar algunos datos locales. Revisa los permisos de almacenamiento del navegador e inténtalo de nuevo."
   }
 }
